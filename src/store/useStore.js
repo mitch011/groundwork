@@ -264,6 +264,27 @@ async function fetchFuelLog() {
   }))
 }
 
+async function fetchDailyCheckouts() {
+  const today = new Date().toISOString().slice(0, 10)
+  const { data, error } = await supabase
+    .from('daily_checkouts')
+    .select('*')
+    .eq('date', today)
+    .order('checked_out_at', { ascending: true })
+  if (error) throw error
+  return data.map(row => ({
+    id:           row.id,
+    date:         row.date,
+    itemName:     row.item_name,
+    eqId:         row.eq_id,
+    quantity:     row.quantity,
+    takenBy:      row.taken_by,
+    notes:        row.notes,
+    checkedOutAt: row.checked_out_at,
+    returnedAt:   row.returned_at,
+  }))
+}
+
 async function fetchSettings() {
   const { data, error } = await supabase
     .from('settings')
@@ -291,7 +312,50 @@ export function useStore() {
   const { data: auditLog    = [] } = useQuery({ queryKey: ['auditLog'],    queryFn: fetchAuditLog    })
   const { data: settings  = defaultSettings } = useQuery({ queryKey: ['settings'],  queryFn: fetchSettings  })
   const { data: fuelLog     = [] } = useQuery({ queryKey: ['fuelLog'],     queryFn: fetchFuelLog     })
-  const { data: workOrders  = [] } = useQuery({ queryKey: ['workOrders'],  queryFn: fetchWorkOrders  })
+  const { data: workOrders       = [] } = useQuery({ queryKey: ['workOrders'],     queryFn: fetchWorkOrders     })
+  const { data: dailyCheckouts   = [] } = useQuery({ queryKey: ['dailyCheckouts'], queryFn: fetchDailyCheckouts })
+
+  // ── Daily Checkouts ───────────────────────────────────────────
+  const addCheckoutMut = useMutation({
+    mutationFn: async (entry) => {
+      const { error } = await supabase.from('daily_checkouts').insert({
+        id:       uid(),
+        date:     new Date().toISOString().slice(0, 10),
+        item_name: entry.itemName,
+        eq_id:    entry.eqId    ?? null,
+        quantity:  entry.quantity ?? 1,
+        taken_by:  entry.takenBy  ?? null,
+        notes:     entry.notes    ?? null,
+      })
+      if (error) throw error
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['dailyCheckouts'] }),
+    onError: () => toast('Failed to check out item', 'error'),
+  })
+  const addCheckout = useCallback((entry) => addCheckoutMut.mutate(entry), [addCheckoutMut])
+
+  const returnCheckoutMut = useMutation({
+    mutationFn: async (id) => {
+      const { error } = await supabase
+        .from('daily_checkouts')
+        .update({ returned_at: new Date().toISOString() })
+        .eq('id', id)
+      if (error) throw error
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['dailyCheckouts'] }),
+    onError: () => toast('Failed to return item', 'error'),
+  })
+  const returnCheckout = useCallback((id) => returnCheckoutMut.mutate(id), [returnCheckoutMut])
+
+  const deleteCheckoutMut = useMutation({
+    mutationFn: async (id) => {
+      const { error } = await supabase.from('daily_checkouts').delete().eq('id', id)
+      if (error) throw error
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['dailyCheckouts'] }),
+    onError: () => toast('Failed to remove entry', 'error'),
+  })
+  const deleteCheckout = useCallback((id) => deleteCheckoutMut.mutate(id), [deleteCheckoutMut])
 
   // ── Audit log (exported for external callers) ─────────────────
   const alog = useCallback(async (type, name, detail, src = 'user') => {
@@ -783,12 +847,13 @@ export function useStore() {
   }, [queryClient])
 
   return {
-    equipment, maintenance, categories, supplies, auditLog, settings, fuelLog, workOrders,
+    equipment, maintenance, categories, supplies, auditLog, settings, fuelLog, workOrders, dailyCheckouts,
     addEquipment, updateEquipment, deleteEquipment, logHours,
     addMaintTask, updateMaintTask, deleteMaintTask, completeMaintTask,
     addCategory, updateCategory, deleteCategory,
     addSupply, updateSupply, deleteSupply, adjustSupply,
     addFuelEntry, deleteFuelEntry,
+    addCheckout, returnCheckout, deleteCheckout,
     addWorkOrder, updateWorkOrder, deleteWorkOrder,
     updateSettings, exportJSON, importJSON, exportCSV,
     clearAll, clearAuditLog, alog,

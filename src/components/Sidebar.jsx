@@ -6,7 +6,7 @@ const ROLE_COLOR = { admin: '#c084fc', foreman: '#38bdf8', crew: '#4ade80' }
 const ROLE_LABEL = { admin: 'Admin', foreman: 'Foreman', crew: 'Crew' }
 
 export default function Sidebar({ page, setPage }) {
-  const { equipment, maintenance, supplies, settings, workOrders } = useStore()
+  const { equipment, maintenance, supplies, settings, workOrders, dailyCheckouts } = useStore()
   const { profile, role, isAdmin, signOut } = useAuth()
 
   let maintDue = 0, maintOver = 0
@@ -44,6 +44,7 @@ export default function Sidebar({ page, setPage }) {
         <NavItem id="alerts"      label="Alerts"          icon="◈"  active={page} setPage={setPage} badge={alertCount} badgeCls="nb-r" />
 
         <NavLabel>Manage</NavLabel>
+        <NavItem id="daysheet"    label="Day Sheet"        icon="📋" active={page} setPage={setPage} badge={dailyCheckouts.filter(c => !c.returnedAt).length} badgeCls="nb-y" />
         <NavItem id="categories"  label="Categories"      icon="◧"  active={page} setPage={setPage} />
         <NavItem id="supplies"    label="Supplies & Parts" icon="📦" active={page} setPage={setPage} badge={lowSupplies} badgeCls="nb-r" />
         <NavItem id="fuellog"     label="Fuel Log"         icon="⛽" active={page} setPage={setPage} />

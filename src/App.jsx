@@ -13,6 +13,7 @@ import AuditLog from './pages/AuditLog.jsx'
 import Users from './pages/Users.jsx'
 import FuelLog from './pages/FuelLog.jsx'
 import WorkOrders from './pages/WorkOrders.jsx'
+import DaySheet from './pages/DaySheet.jsx'
 import Login from './pages/Login.jsx'
 
 const PAGE_TITLES = {
@@ -24,6 +25,7 @@ const PAGE_TITLES = {
   supplies:    'Supplies & Parts',
   fuellog:     'Fuel Log',
   workorders:  'Work Orders',
+  daysheet:    'Day Sheet',
   settings:    'Settings',
   audit:       'Audit Log',
   users:       'Users & Roles',
@@ -100,6 +102,7 @@ export default function App() {
             {page === 'supplies'    && <Supplies />}
             {page === 'fuellog'     && <FuelLog />}
             {page === 'workorders'  && <WorkOrders />}
+            {page === 'daysheet'    && <DaySheet />}
             {page === 'settings'    && <Settings />}
             {page === 'audit'       && <AuditLog />}
             {page === 'users'       && <Users />}

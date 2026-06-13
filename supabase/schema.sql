@@ -1,6 +1,7 @@
 -- GroundWork schema — run this in Supabase > SQL Editor
 -- Drops and recreates all tables cleanly.
 
+drop table if exists daily_checkouts         cascade;
 drop table if exists work_orders             cascade;
 drop table if exists fuel_log                cascade;
 drop table if exists maintenance_completions cascade;
@@ -132,6 +133,18 @@ create table audit_log (
   src    text default 'user'
 );
 
+create table daily_checkouts (
+  id              uuid primary key default gen_random_uuid(),
+  date            date not null default current_date,
+  item_name       text not null,
+  eq_id           uuid references equipment(id) on delete set null,
+  quantity        int not null default 1,
+  taken_by        text,
+  notes           text,
+  checked_out_at  timestamptz not null default now(),
+  returned_at     timestamptz
+);
+
 create table settings (
   id        int primary key default 1,
   due_days  int default 7,
@@ -156,6 +169,7 @@ alter table supplies                enable row level security;
 alter table work_orders             enable row level security;
 alter table fuel_log                enable row level security;
 alter table audit_log               enable row level security;
+alter table daily_checkouts         enable row level security;
 alter table settings                enable row level security;
 
 -- Role helper: SECURITY DEFINER so it reads profiles without hitting RLS
@@ -217,6 +231,12 @@ create policy "fuel_log_delete" on fuel_log for delete to authenticated using  (
 create policy "audit_select" on audit_log for select to authenticated using (true);
 create policy "audit_insert" on audit_log for insert to authenticated with check (true);
 create policy "audit_delete" on audit_log for delete to authenticated using  (public.my_role() = 'admin');
+
+-- daily_checkouts: all read + insert; all update (return); foreman+ delete
+create policy "checkouts_select" on daily_checkouts for select to authenticated using (true);
+create policy "checkouts_insert" on daily_checkouts for insert to authenticated with check (true);
+create policy "checkouts_update" on daily_checkouts for update to authenticated using (true);
+create policy "checkouts_delete" on daily_checkouts for delete to authenticated using (public.my_role() in ('admin','foreman'));
 
 -- settings: all read; admin-only write
 create policy "settings_select" on settings for select to authenticated using (true);
